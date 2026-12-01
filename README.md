@@ -148,3 +148,5 @@ workflow selection again. Campus Context also has a shortcut from the first step
 because it does not need a flavor. Matrix, Chiltrix, and other additional flavor
 utilities remain in **More flavor tools** on the final step. Global destinations
 are in the collapsed **Other tools** menu below the setup flow.
+
+Image-First Build & Run (Batch Runner / Flavor Maker) now starts with an image selection step. Choose one image or a batch, then continue to models, prompts, and run controls. Change images returns to the picker without clearing the pipeline configuration. Text-First tools are unchanged.

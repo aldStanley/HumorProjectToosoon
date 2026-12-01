@@ -211,7 +211,7 @@ export default async function HumorFlavorOpsPage({
               </Link>
             </div>
             <p className="text-sm font-medium text-[rgb(var(--muted))]">
-              Flavor Maker · typed · composable
+              Image-First · Build & Run
             </p>
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-semibold sm:text-4xl">
@@ -226,17 +226,11 @@ export default async function HumorFlavorOpsPage({
               />
             </div>
             <p className="text-sm text-[rgb(var(--muted))]">
-              A first slice of the dataflow model: each step is a typed
-              operation with described inputs &amp; outputs. Inputs are{' '}
-              <strong>bound</strong> to a source (an upstream operation&rsquo;s
-              output or a built-in image field) — not a step number — so
-              operations become portable and the wiring forms a DAG.
+              Choose your images first, then configure the pipeline and run it.
+              Your image selection and existing outputs stay available as you move between steps.
             </p>
           </div>
 
-          <div className="w-full lg:max-w-xl lg:flex-1">
-            <FlavorNotes flavorId={flavor.id} initialNotes={notes} />
-          </div>
         </div>
 
         <div className="mt-8">
@@ -247,6 +241,7 @@ export default async function HumorFlavorOpsPage({
             models={modelRows ?? []}
             steps={steps}
             imageSets={imageSets}
+            notesPanel={<FlavorNotes flavorId={flavor.id} initialNotes={notes} />}
           />
         </div>
       </div>

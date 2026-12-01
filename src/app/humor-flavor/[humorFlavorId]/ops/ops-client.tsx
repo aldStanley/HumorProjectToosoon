@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { JsonTree } from '@/components/json-tree'
+import OpsImageSetup, { type ImageRunMode } from '@/components/ops-image-setup'
 
 // The typed-operations surface reuses the Chiltrix run action. Its resolver now
 // treats an explicitly-passed named variable (e.g. ${emotionalTone}) as an
@@ -3580,6 +3581,7 @@ export default function OpsClient({
   steps,
   imageSets,
   models,
+  notesPanel,
 }: {
   flavorId: number
   flavorSlug: string
@@ -3587,8 +3589,22 @@ export default function OpsClient({
   steps: OpsStep[]
   models: ModelChoice[]
   imageSets: OpsImageSet[]
+  notesPanel?: ReactNode
 }) {
   const router = useRouter()
+  const [setupStep, setSetupStep] = useState<1 | 2>(1)
+  const [imageRunMode, setImageRunMode] = useState<ImageRunMode>('single')
+  const setupHeading = useRef<HTMLHeadingElement>(null)
+  const setupNavigated = useRef(false)
+  useEffect(() => {
+    if (!setupNavigated.current) return
+    setupHeading.current?.focus({ preventScroll: true })
+    setupHeading.current?.scrollIntoView({ block: 'start' })
+  }, [setupStep])
+  const goToSetupStep = (next: 1 | 2) => {
+    setupNavigated.current = true
+    setSetupStep(next)
+  }
   const [stepModels, setStepModels] = useState<Record<string, ModelChoice>>({})
   const [modelHistory, setModelHistory] = useState<{
     previous: Record<string, ModelChoice>; keys: string[]; applied: ModelChoice
@@ -5011,8 +5027,56 @@ export default function OpsClient({
     return `SYSTEM:\n${sys}\n\nUSER:\n${usr}`
   }
 
+  const setupBusy = runningAll || batchRunning || Object.values(runState).some((state) => state.status === 'loading')
+  const validBatchIds = batchIds.filter((id) => activeSet?.images.some((entry) => entry.id === id))
+  const selectionReady = loaded && Boolean(image) && (imageRunMode === 'single' || validBatchIds.length > 0)
+
   return (
-    <div className="flex items-start gap-4">
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-[rgb(var(--primary)/0.25)] bg-[rgb(var(--panel)/0.85)] p-6 lg:p-8">
+        <nav aria-label="Build and run progress" className="mb-6">
+          <ol className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+            <li aria-current={setupStep === 1 ? 'step' : undefined} className={`rounded-full px-4 py-2 ${setupStep === 1 ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))]' : 'bg-[rgb(var(--primary)/0.08)]'}`}>1. Images</li>
+            <li aria-hidden="true">→</li>
+            <li aria-current={setupStep === 2 ? 'step' : undefined} className={`rounded-full px-4 py-2 ${setupStep === 2 ? 'bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))]' : 'bg-[rgb(var(--primary)/0.08)]'}`}>2. Build &amp; run</li>
+          </ol>
+        </nav>
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[rgb(var(--accent-strong))]">Step {setupStep} of 2</p>
+        <h2 ref={setupHeading} tabIndex={-1} className="scroll-mt-6 text-3xl font-bold tracking-tight outline-none">{setupStep === 1 ? 'Pick your images' : 'Build and run your pipeline'}</h2>
+        <p className="mb-6 mt-3 text-base text-[rgb(var(--muted))]">{setupStep === 1 ? 'Choose one image to experiment with, or select a batch. Then move on to the pipeline.' : 'Your images are ready. Configure models and prompts, then start a run when you are ready.'}</p>
+        {setupStep === 1 ? <OpsImageSetup
+          imageSets={imageSets} activeSet={activeSet} imageId={imageId} batchIds={batchIds}
+          mode={imageRunMode} ready={loaded} pinnedImageIds={Object.keys(pinned.recognize ?? {})}
+          onModeChange={(mode) => { setImageRunMode(mode); if (mode === 'single') setBatchIds([]) }}
+          onSetChange={(id) => {
+            setSetId(id)
+            setImageId(imageSets.find((set) => set.id === id)?.images[0]?.id ?? '')
+            setBatchIds([])
+          }}
+          onImageChange={setImageId} onBatchChange={setBatchIds}
+          onContinue={() => {
+            if (!selectionReady) return
+            if (imageRunMode === 'batch' && !validBatchIds.includes(imageId)) setImageId(validBatchIds[0])
+            goToSetupStep(2)
+          }} /> : (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[rgb(var(--primary)/0.08)] p-4">
+              <div className="flex min-w-0 items-center gap-4">
+                {image ? <img src={image.url} alt="Chosen run image" className="h-16 w-16 rounded-lg object-cover" /> : null}
+                <div className="min-w-0"><p className="break-words font-semibold">{activeSet?.slug ?? 'No image set'}</p>
+                  <p className="mt-1 text-sm text-[rgb(var(--muted))]">{imageRunMode === 'batch' ? `${validBatchIds.length} images in your batch` : 'One image selected'}</p>
+                  {imageRunMode === 'batch' ? <label className="mt-2 block text-sm">
+                    <span className="mr-2">Preview batch image</span>
+                    <select value={imageId} disabled={setupBusy} onChange={(event) => setImageId(event.target.value)} className="rounded border border-[rgb(var(--primary)/0.3)] bg-[rgb(var(--panel))] px-2 py-1">
+                      {activeSet?.images.map((entry, index) => validBatchIds.includes(entry.id) ? <option key={entry.id} value={entry.id}>Image {index + 1}</option> : null)}
+                    </select>
+                  </label> : null}
+                </div>
+              </div>
+              <button type="button" disabled={setupBusy} onClick={() => goToSetupStep(1)} className="rounded-lg border border-[rgb(var(--primary)/0.4)] px-4 py-2 text-sm font-semibold text-[rgb(var(--accent-strong))] disabled:opacity-50">← Change images</button>
+            </div>
+          )}
+      </section>
+      <div className={setupStep === 2 ? 'flex items-start gap-4' : 'hidden'}>
       {/* Left nav — jump to any step */}
       <nav className="sticky top-4 hidden max-h-[calc(100vh-2rem)] w-56 shrink-0 flex-col overflow-auto rounded-xl border border-[rgb(var(--gloss)/0.5)] bg-[rgb(var(--panel)/0.85)] p-2 lg:flex dark:border-[rgb(var(--gloss)/0.12)] dark:bg-[rgb(var(--panel)/0.5)]">
         <button
@@ -5079,6 +5143,10 @@ export default function OpsClient({
 
       {/* Main column: image picker + the operations */}
       <div className="min-w-0 flex-1 space-y-3">
+      {notesPanel ? <details className="rounded-xl border border-[rgb(var(--primary)/0.2)] p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Flavor notes</summary>
+        <div className="mt-3">{notesPanel}</div>
+      </details> : null}
       {/* Run all — small screens only: the left nav (which holds the primary
           button) is display:hidden below lg, so this sticky bar keeps the
           button reachable at the top of the viewport. */}
@@ -5099,26 +5167,7 @@ export default function OpsClient({
           {/* Left: set select + thumbnails */}
           <div className="min-w-0 md:w-[360px] md:shrink-0">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(var(--muted))]">
-                Run against image
-              </span>
-              <select
-                className={selectClass}
-                value={setId}
-                onChange={(e) => {
-                  const id = Number(e.target.value)
-                  setSetId(id)
-                  const first = imageSets.find((s) => s.id === id)?.images[0]?.id ?? ''
-                  setImageId(first)
-                  setBatchIds([]) // ticks belong to the set they were made in
-                }}
-              >
-                {imageSets.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.slug}
-                  </option>
-                ))}
-              </select>
+              <h3 className="text-base font-semibold">Run controls</h3>
               <button
                 type="button"
                 onClick={loadHarnessRun}
@@ -5154,84 +5203,12 @@ export default function OpsClient({
                 {harnessMsg}
               </p>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(activeSet?.images ?? []).map((img) => {
-                // 📌 badge: this image has a pinned "Recognize content" output.
-                const hasRecognizePin =
-                  pinned.recognize != null && img.id in pinned.recognize
-                const ticked = batchIds.includes(img.id)
-                return (
-                  <div key={img.id} className="relative h-16 w-16">
-                    <button
-                      type="button"
-                      onClick={() => setImageId(img.id)}
-                      className={`h-16 w-16 overflow-hidden rounded-lg border-2 transition ${
-                        img.id === imageId
-                          ? 'border-[rgb(var(--primary))]'
-                          : 'border-transparent opacity-70 hover:opacity-100'
-                      }`}
-                      title={
-                        hasRecognizePin
-                          ? 'Recognize content is pinned for this image'
-                          : undefined
-                      }
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={img.url} alt="" className="h-full w-full object-cover" />
-                    </button>
-                    {hasRecognizePin ? (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute right-0.5 top-0.5 rounded bg-[rgb(var(--panel)/0.9)] px-0.5 text-[10px] leading-none shadow"
-                      >
-                        📌
-                      </span>
-                    ) : null}
-                    {/* Batch tick — selects this image for "Run batch". */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBatchIds((prev) =>
-                          prev.includes(img.id)
-                            ? prev.filter((id) => id !== img.id)
-                            : [...prev, img.id]
-                        )
-                      }
-                      title={ticked ? 'Remove from batch' : 'Add to batch'}
-                      className={`absolute left-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded border text-[10px] leading-none shadow transition ${
-                        ticked
-                          ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))] text-white'
-                          : 'border-[rgb(var(--gloss)/0.6)] bg-[rgb(var(--panel)/0.9)] text-transparent hover:text-[rgb(var(--muted))]'
-                      }`}
-                    >
-                      ✓
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
             {/* Batch bar: run the whole pipeline over every ticked image. */}
             <div className="mt-3 rounded-lg border border-[rgb(var(--gloss)/0.5)] bg-[rgb(var(--panel)/0.5)] p-2 dark:border-[rgb(var(--gloss)/0.15)]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-semibold text-[rgb(var(--muted))]">
                   Batch: {batchIds.length} selected
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBatchIds((activeSet?.images ?? []).map((i) => i.id))
-                  }
-                  className="rounded-md border border-[rgb(var(--gloss)/0.6)] px-2 py-1 text-[11px] font-semibold text-[rgb(var(--muted))] transition hover:text-[rgb(var(--accent-strong))] dark:border-[rgb(var(--gloss)/0.15)]"
-                >
-                  Select all
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBatchIds([])}
-                  className="rounded-md border border-[rgb(var(--gloss)/0.6)] px-2 py-1 text-[11px] font-semibold text-[rgb(var(--muted))] transition hover:text-[rgb(var(--accent-strong))] dark:border-[rgb(var(--gloss)/0.15)]"
-                >
-                  Clear
-                </button>
                 <button
                   type="button"
                   onClick={runBatch}
@@ -6572,6 +6549,7 @@ export default function OpsClient({
           </div>
         </aside>
       ) : null}
+      </div>
     </div>
   )
 }
