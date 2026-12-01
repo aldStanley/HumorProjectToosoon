@@ -12,7 +12,7 @@ export default async function HomePage() {
   } = await supabase.auth.getUser()
 
   // The flavor tooling is login-only; Find Meme lives on its own public page
-  // at /find-meme, linked from the side menu.
+  // at /find-meme, linked from Other tools.
   const { data: humorFlavors } = user
     ? await supabase
         .from('humor_flavors')
@@ -57,19 +57,10 @@ export default async function HomePage() {
 
       <div className="mx-auto flex w-full max-w-7xl flex-1 items-start gap-4 px-4 py-4">
         {user ? (
-          <>
-            <aside className="hidden w-44 shrink-0 lg:block">
-              <div className="sticky top-4">
-                <GlobalViewsMenu />
-              </div>
-            </aside>
-            <div className="min-w-0 flex-1">
-              <FlavorWorkbench flavors={flavorsWithFavorites} />
-              <div className="mt-6 lg:hidden">
-                <GlobalViewsMenu />
-              </div>
-            </div>
-          </>
+          <div className="w-full min-w-0 space-y-6">
+            <FlavorWorkbench flavors={flavorsWithFavorites} />
+            <GlobalViewsMenu />
+          </div>
         ) : (
           <p className="px-2 text-sm text-[rgb(var(--muted))]">
             Team member?{' '}

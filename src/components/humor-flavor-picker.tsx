@@ -18,7 +18,8 @@ export type HumorFlavor = {
 
 type HumorFlavorPickerProps = {
   flavors: HumorFlavor[]
-  // When provided, clicking a card selects it (for the tool menu alongside)
+  showHeading?: boolean
+  // When provided, clicking a card selects it for the guided workflow
   // instead of navigating to the flavor page.
   selectedId?: number | null
   onSelect?: (flavor: HumorFlavor) => void
@@ -57,6 +58,7 @@ export default function HumorFlavorPicker({
   flavors,
   selectedId,
   onSelect,
+  showHeading = true,
 }: HumorFlavorPickerProps) {
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -193,7 +195,7 @@ export default function HumorFlavorPicker({
 
   return (
     <div className="space-y-3">
-      <h2 className="text-base font-semibold">Pick a Humor Flavor</h2>
+      {showHeading ? <h2 className="text-2xl font-semibold">Pick a humor flavor</h2> : null}
 
       {flavors.length ? (
         <>
@@ -201,6 +203,7 @@ export default function HumorFlavorPicker({
             <div className="relative min-w-[160px] flex-1">
               <input
                 id="humor-flavor-search"
+                aria-label="Search humor flavors"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -233,6 +236,7 @@ export default function HumorFlavorPicker({
             </select>
             <select
               id="humor-flavor-sort"
+              aria-label="Sort humor flavors"
               value={sort}
               onChange={(event) => setSort(event.target.value as SortKey)}
               className="rounded-md border border-[rgb(var(--ink)/0.2)] bg-white px-2 py-1.5 text-[13px] text-[rgb(var(--ink))] focus:border-[rgb(var(--primary)/0.6)] focus:outline-none dark:border-[rgb(var(--gloss)/0.2)] dark:bg-[rgb(var(--panel)/0.1)] dark:text-[rgb(var(--ink)/0.95)]"
@@ -276,6 +280,7 @@ export default function HumorFlavorPicker({
                     <button
                       type="button"
                       onClick={() => handleSelect(flavor)}
+                      aria-pressed={onSelect ? isSelected : undefined}
                       className={`group flex h-full w-full flex-col justify-between gap-1.5 rounded-lg border p-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--accent-strong))] ${cardClasses}`}
                     >
                       <span className="pr-6 text-[13px] font-medium leading-snug">

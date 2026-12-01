@@ -134,3 +134,17 @@ PKCE verifier cookie there, sends the user to Google, and returns the session to
 the same stable domain. New commit URLs do not need additional Google or Supabase
 redirect entries. Generated deployment URLs use the stable production app for
 sign-in rather than maintaining a separate signed-in preview session.
+
+## Guided homepage
+
+The homepage now asks for one decision at a time:
+
+1. **Pick a humor flavor.** Search, sorting, kind filters, and favorites remain available.
+2. **Choose a workflow.** Image-first flavors show Image-First; text-first flavors show Text-First. Both retain the Moment-First and Campus Context options.
+3. **Pick a tool.** Only the chosen workflow's tools are shown, with a brief explanation of each. Tools open in a new tab so the selection screen stays available.
+
+Back buttons retain the flavor search and selection. Changing the flavor starts
+workflow selection again. Campus Context also has a shortcut from the first step
+because it does not need a flavor. Matrix, Chiltrix, and other additional flavor
+utilities remain in **More flavor tools** on the final step. Global destinations
+are in the collapsed **Other tools** menu below the setup flow.
