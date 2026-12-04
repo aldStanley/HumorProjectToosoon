@@ -137,16 +137,14 @@ sign-in rather than maintaining a separate signed-in preview session.
 
 ## Guided homepage
 
-The homepage now asks for one decision at a time:
+The homepage starts with a simplified shortcut hub that separates making a joke from browsing prompt pipelines:
 
-1. **Pick a humor flavor.** Search, sorting, kind filters, and favorites remain available.
-2. **Choose a workflow.** Image-first flavors show Image-First; text-first flavors show Text-First. Both retain the Moment-First and Campus Context options.
-3. **Pick a tool.** Only the chosen workflow's tools are shown, with a brief explanation of each. Tools open in a new tab so the selection screen stays available.
+- **Just make me a joke** picks a reliable (pinned or curated) flavor automatically and jumps straight to choosing a workflow.
+- **Last used** continues with the most recent flavor you used (seeded from your latest run and remembered locally).
+- **Surprise me** picks a random non-experimental flavor.
+- **My favorites** opens your hearted flavors.
+- **Explore all flavors** opens the full catalog organized **by purpose** (Reaction & Scene Captions, Image → Caption, Context → Image, Moment → POV & Persona Jokes, and collapsible Experiments & Variants) rather than creation date.
 
-Back buttons retain the flavor search and selection. Changing the flavor starts
-workflow selection again. Campus Context also has a shortcut from the first step
-because it does not need a flavor. Matrix, Chiltrix, and other additional flavor
-utilities remain in **More flavor tools** on the final step. Global destinations
-are in the collapsed **Other tools** menu below the setup flow.
+Back buttons retain the flavor search and purpose filter. Changing the flavor returns to the purpose-organized browser. Campus Context also has a shortcut from the home screen because it does not need a flavor. Matrix, Chiltrix, and other additional flavor utilities remain in **More flavor tools** on the final step. Global destinations are in the collapsed **Other tools** menu below the setup flow.
 
 Image-First Build & Run (Batch Runner / Flavor Maker) now starts with an image selection step. Choose one image or a batch, then continue to models, prompts, and run controls. Change images returns to the picker without clearing the pipeline configuration. Text-First tools are unchanged.
