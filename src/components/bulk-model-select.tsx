@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 export type ModelChoice = {
   id: number
@@ -9,13 +9,14 @@ export type ModelChoice = {
   is_temperature_supported: boolean
 }
 
-export default function BulkModelSelect({ models, onApply, disabled, description, canUndo, onUndo }: {
+export default function BulkModelSelect({ models, onApply, disabled, description, canUndo, onUndo, actions }: {
   models: ModelChoice[]
   onApply: (model: ModelChoice) => void | Promise<void>
   disabled?: boolean
   description: string
   canUndo?: boolean
   onUndo?: () => void
+  actions?: ReactNode
 }) {
   const [modelId, setModelId] = useState('')
   const [pending, setPending] = useState(false)
@@ -49,6 +50,7 @@ export default function BulkModelSelect({ models, onApply, disabled, description
         }} className="rounded-md bg-[rgb(var(--primary))] px-3 py-2 font-semibold text-[rgb(var(--on-primary))] disabled:opacity-50">
           {pending ? 'Applying…' : 'Apply to all steps'}
         </button>
+        {actions}
         {canUndo && onUndo ? <button type="button" disabled={disabled || pending}
           className="rounded-md border border-[rgb(var(--primary)/0.4)] px-3 py-2 font-semibold disabled:opacity-50"
           onClick={() => { onUndo(); setMessage('Bulk model change undone. Later individual choices were kept.') }}>

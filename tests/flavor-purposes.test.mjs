@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   getFlavorPurpose,
   groupFlavorsByPurpose,
+  pickDefaultFlavor,
   pickRandomFlavor,
   pickReliableFlavor,
 } from '../src/utils/flavor-purposes.ts'
@@ -116,4 +117,15 @@ test('pickRandomFlavor skips experimental flavors when non-experimental options 
     assert.notEqual(picked.id, 2002)
     assert.notEqual(picked.id, 1517)
   }
+})
+
+
+test('beginner default prefers image_filter_v1 over pinned and favorited alternatives', () => {
+  const imageFilter = { id: 9000, slug: 'image_filter_v1', description: null, direction: 'image-first' }
+  assert.equal(pickDefaultFlavor([...SAMPLE_FLAVORS, imageFilter], { favoriteIds: new Set([1517]) }), imageFilter)
+})
+
+test('beginner default falls back safely when image_filter_v1 is unavailable', () => {
+  assert.equal(pickDefaultFlavor(SAMPLE_FLAVORS), pickReliableFlavor(SAMPLE_FLAVORS))
+  assert.equal(pickDefaultFlavor([]), null)
 })

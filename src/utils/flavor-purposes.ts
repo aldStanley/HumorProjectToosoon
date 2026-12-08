@@ -263,6 +263,15 @@ export function pickReliableFlavor<T extends FlavorLike>(
   return pool[(currentIdx + 1) % pool.length]
 }
 
+// The beginner shortcut starts with a predictable image-to-text flavor.
+export function pickDefaultFlavor<T extends FlavorLike>(
+  flavors: readonly T[],
+  options: { favoriteIds?: ReadonlySet<number> } = {}
+): T | null {
+  return flavors.find((flavor) => flavor.slug === 'image_filter_v1')
+    ?? pickReliableFlavor(flavors, options)
+}
+
 export function pickRandomFlavor<T extends FlavorLike>(
   flavors: readonly T[],
   options: {

@@ -5079,15 +5079,6 @@ export default function OpsClient({
       <div className={setupStep === 2 ? 'flex items-start gap-4' : 'hidden'}>
       {/* Left nav — jump to any step */}
       <nav className="sticky top-4 hidden max-h-[calc(100vh-2rem)] w-56 shrink-0 flex-col overflow-auto rounded-xl border border-[rgb(var(--gloss)/0.5)] bg-[rgb(var(--panel)/0.85)] p-2 lg:flex dark:border-[rgb(var(--gloss)/0.12)] dark:bg-[rgb(var(--panel)/0.5)]">
-        <button
-          type="button"
-          onClick={runAll}
-          disabled={!image || runningAll}
-          title="Run every non-hidden step in order (each depends on the one before it)"
-          className="mb-1 flex w-full items-center justify-center gap-2 rounded-md bg-[rgb(var(--primary))] px-2 py-2 text-[12px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {runningAll ? '⏳ Running all…' : '▶ Run all'}
-        </button>
         <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[rgb(var(--muted))]">
           Steps
         </p>
@@ -5143,24 +5134,29 @@ export default function OpsClient({
 
       {/* Main column: image picker + the operations */}
       <div className="min-w-0 flex-1 space-y-3">
+      <BulkModelSelect models={models}
+        actions={<button type="button" onClick={runAll} disabled={!image || setupBusy}
+          aria-busy={runningAll}
+          title="Run every non-hidden step in order for the selected image"
+          className="inline-flex min-h-12 min-w-44 items-center justify-center gap-2 rounded-xl bg-[rgb(var(--primary))] px-6 py-3 text-lg font-bold text-[rgb(var(--on-primary))] shadow-md ring-2 ring-[rgb(var(--primary)/0.25)] ring-offset-2 ring-offset-[rgb(var(--panel))] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--accent-strong))] disabled:cursor-not-allowed disabled:opacity-50">
+          {runningAll ? '⏳ Running all…' : '▶ Run all'}
+        </button>} disabled={runningAll || batchRunning || Object.values(runState).some((state) => state.status === 'loading')}
+        canUndo={modelHistory !== null} onUndo={() => {
+          if (!modelHistory) return
+          setStepModels((current) => undoStepModels(current, modelHistory.previous, modelHistory.keys, modelHistory.applied))
+          setModelHistory(null)
+        }}
+        onApply={(model) => {
+          const keys = OP_SPECS.filter((op) => op.kind === 'llm').map((op) => op.key)
+          setModelHistory({ previous: stepModels, keys, applied: model })
+          setStepModels((current) => assignStepModels(current, keys, model))
+        }}
+        description="Apply one model to all LLM steps, then change any step individually below. Choices are local to this experiment. Save permanent model choices on the flavor page." />
+      {Object.keys(stepModels).length > 0 ? <button type="button" className="text-xs underline" disabled={runningAll || batchRunning || Object.values(runState).some((state) => state.status === 'loading')} onClick={() => { setStepModels({}); setModelHistory(null) }}>Restore configured models</button> : null}
       {notesPanel ? <details className="rounded-xl border border-[rgb(var(--primary)/0.2)] p-4">
         <summary className="cursor-pointer text-sm font-semibold">Flavor notes</summary>
         <div className="mt-3">{notesPanel}</div>
       </details> : null}
-      {/* Run all — small screens only: the left nav (which holds the primary
-          button) is display:hidden below lg, so this sticky bar keeps the
-          button reachable at the top of the viewport. */}
-      <div className="sticky top-2 z-40 lg:hidden">
-        <button
-          type="button"
-          onClick={runAll}
-          disabled={!image || runningAll}
-          title="Run every non-hidden step in order (each depends on the one before it)"
-          className="flex w-full items-center justify-center gap-2 rounded-md bg-[rgb(var(--primary))] px-2 py-2 text-[12px] font-semibold text-white shadow-[0_10px_30px_-12px_rgb(var(--shadow))] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {runningAll ? '⏳ Running all…' : '▶ Run all'}
-        </button>
-      </div>
       {/* Image picker */}
       <div className="w-full max-w-4xl rounded-xl border border-[rgb(var(--gloss)/0.5)] bg-[rgb(var(--panel)/0.85)] p-3 shadow-[0_20px_60px_-40px_rgb(var(--shadow))] dark:border-[rgb(var(--gloss)/0.12)] dark:bg-[rgb(var(--panel)/0.5)]">
         <div className="flex flex-col gap-4 md:flex-row">
@@ -5368,19 +5364,7 @@ export default function OpsClient({
         </div>
       </div>
 
-      <BulkModelSelect models={models} disabled={runningAll || batchRunning || Object.values(runState).some((state) => state.status === 'loading')}
-        canUndo={modelHistory !== null} onUndo={() => {
-          if (!modelHistory) return
-          setStepModels((current) => undoStepModels(current, modelHistory.previous, modelHistory.keys, modelHistory.applied))
-          setModelHistory(null)
-        }}
-        onApply={(model) => {
-          const keys = OP_SPECS.filter((op) => op.kind === 'llm').map((op) => op.key)
-          setModelHistory({ previous: stepModels, keys, applied: model })
-          setStepModels((current) => assignStepModels(current, keys, model))
-        }}
-        description="Apply one model to all LLM steps, then change any step individually below. Choices are local to this experiment. Save permanent model choices on the flavor page." />
-      {Object.keys(stepModels).length > 0 ? <button type="button" className="text-xs underline" disabled={runningAll || batchRunning || Object.values(runState).some((state) => state.status === 'loading')} onClick={() => { setStepModels({}); setModelHistory(null) }}>Restore configured models</button> : null}
+
 
       {/* Operations stacked down the page; each row is the card (left) with its
           output(s) to the right. A fan-out renders one column per branch.

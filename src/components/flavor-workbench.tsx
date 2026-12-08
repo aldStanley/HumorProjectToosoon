@@ -17,6 +17,7 @@ import {
   PURPOSE_META_BY_ID,
   getFlavorPurpose,
   getReliableFlavorPool,
+  pickDefaultFlavor,
   pickRandomFlavor,
   pickReliableFlavor,
 } from '@/utils/flavor-purposes'
@@ -161,7 +162,7 @@ export default function FlavorWorkbench({
   }`
 
   const handleQuickMakeJoke = () => {
-    const chosen = pickReliableFlavor(flavors, { favoriteIds })
+    const chosen = pickDefaultFlavor(flavors, { favoriteIds })
     if (!chosen) return
     setSelected(chosen)
     setSelectionSource('quick')
@@ -269,7 +270,7 @@ export default function FlavorWorkbench({
                 </h2>
               </div>
               <p className="mt-1.5 text-sm text-[rgb(var(--ink)/0.82)] lg:text-base">
-                Let the system choose a reliable humor flavor for you.
+                Start with an image and turn it into text with image_filter_v1.
               </p>
               <button
                 type="button"
