@@ -122,6 +122,7 @@ export default function FlavorWorkbench({
 
   const heading = useRef<HTMLHeadingElement>(null)
   const navigated = useRef(false)
+  const viewHistory = useRef<View[]>([])
 
   useEffect(() => {
     if (!navigated.current) return
@@ -130,8 +131,15 @@ export default function FlavorWorkbench({
   }, [view])
 
   const goTo = (next: View) => {
+    if (next === view) return
+    viewHistory.current.push(view)
     navigated.current = true
     setView(next)
+  }
+
+  const goPrevious = () => {
+    navigated.current = true
+    setView(viewHistory.current.pop() ?? 'home')
   }
 
   const lastUsedFlavor =
@@ -396,11 +404,11 @@ export default function FlavorWorkbench({
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => goTo('home')}
+            onClick={goPrevious}
             className={SECONDARY_BUTTON_CLASS}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Home
+            Previous
           </button>
         </div>
 
@@ -451,11 +459,11 @@ export default function FlavorWorkbench({
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => goTo('home')}
+              onClick={goPrevious}
               className={SECONDARY_BUTTON_CLASS}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Home
+              Previous
             </button>
           </div>
 
@@ -528,6 +536,7 @@ export default function FlavorWorkbench({
 
           <div className="grid gap-4 lg:grid-cols-3">
             {availableWorkflows.map((entry, idx) => {
+              const recommended = entry.id === 'image-first'
               const isBestMatch =
                 idx === 0 &&
                 ((selectedPurpose === 'moment-jokes' &&
@@ -543,25 +552,25 @@ export default function FlavorWorkbench({
                   key={entry.id}
                   type="button"
                   onClick={() => handleSelectWorkflow(entry)}
-                  className="group flex flex-col rounded-2xl border border-[rgb(var(--primary)/0.3)] bg-[rgb(var(--panel))] p-6 text-left transition hover:border-[rgb(var(--primary))] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--accent-strong))]"
+                  className={`group flex flex-col rounded-2xl border p-6 text-left transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--accent-strong))] ${recommended ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] hover:bg-[rgb(var(--primary-deep))]' : 'border-[rgb(var(--primary)/0.3)] bg-[rgb(var(--panel))] hover:border-[rgb(var(--primary))]'}`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-xl font-semibold text-[rgb(var(--ink))]">
+                    <h2 className={`text-xl font-semibold ${recommended ? 'text-[rgb(var(--on-primary))]' : 'text-[rgb(var(--ink))]'}`}>
                       {entry.title}
                     </h2>
-                    {isBestMatch ? (
-                      <span className="rounded-full bg-[rgb(var(--primary)/0.14)] px-2.5 py-0.5 text-[11px] font-semibold text-[rgb(var(--primary-deep))] dark:text-[rgb(var(--primary-bright))]">
-                        Best match
+                    {recommended || isBestMatch ? (
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${recommended ? 'bg-white/20 text-[rgb(var(--on-primary))]' : 'bg-[rgb(var(--primary)/0.14)] text-[rgb(var(--primary-deep))] dark:text-[rgb(var(--primary-bright))]'}`}>
+                        {recommended ? 'Recommended' : 'Best match'}
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-2 text-sm font-semibold text-[rgb(var(--accent-strong))]">
+                  <p className={`mt-2 text-sm font-semibold ${recommended ? 'text-[rgb(var(--on-primary))]' : 'text-[rgb(var(--accent-strong))]'}`}>
                     {entry.journey}
                   </p>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-[rgb(var(--muted))]">
+                  <p className={`mt-3 flex-1 text-sm leading-relaxed ${recommended ? 'text-[rgb(var(--on-primary))]' : 'text-[rgb(var(--muted))]'}`}>
                     {entry.description}
                   </p>
-                  <span className="mt-5 text-sm font-semibold text-[rgb(var(--accent-strong))]">
+                  <span className={`mt-5 text-sm font-semibold ${recommended ? 'text-[rgb(var(--on-primary))]' : 'text-[rgb(var(--accent-strong))]'}`}>
                     Choose workflow <span aria-hidden="true">→</span>
                   </span>
                 </button>
@@ -580,11 +589,11 @@ export default function FlavorWorkbench({
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => goTo('home')}
+              onClick={goPrevious}
               className={SECONDARY_BUTTON_CLASS}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Home
+              Previous
             </button>
           </div>
 
@@ -634,10 +643,10 @@ export default function FlavorWorkbench({
             <div className="flex flex-wrap items-center gap-4">
               <button
                 type="button"
-                onClick={() => goTo(selected ? 'workflow' : 'home')}
+                onClick={goPrevious}
                 className={SECONDARY_BUTTON_CLASS}
               >
-                ← {selected ? 'Back to workflows' : 'Back to home'}
+                ← Previous
               </button>
               {selected && workflow.needsFlavor ? (
                 <Link

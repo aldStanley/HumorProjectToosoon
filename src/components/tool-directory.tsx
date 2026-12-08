@@ -40,15 +40,17 @@ export default function ToolDirectory({ selected, workflow }: {
         {workflow.tools.map((tool) => {
           const href = getToolHref(tool, selected?.id)
           if (!href) return null
+          const recommended = workflow.id === 'image-first' && tool.name === 'Batch Runner'
           return (
             <Link key={tool.name} href={href} target="_blank" rel="noreferrer"
-              className="group rounded-2xl border border-[rgb(var(--primary)/0.3)] bg-[rgb(var(--panel))] p-6 transition hover:border-[rgb(var(--primary))] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--accent-strong))]">
+              className={`group rounded-2xl border p-6 transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--accent-strong))] ${recommended ? 'border-[rgb(var(--primary))] bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] hover:bg-[rgb(var(--primary-deep))]' : 'border-[rgb(var(--primary)/0.3)] bg-[rgb(var(--panel))] hover:border-[rgb(var(--primary))]'}`}>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">{tool.name}</h2>
-                <span aria-hidden="true" className="text-xl text-[rgb(var(--primary-deep))]">↗</span>
+                <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{tool.name}</h2>
+                  {recommended ? <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">Recommended</span> : null}</div>
+                <span aria-hidden="true" className={`text-xl ${recommended ? 'text-[rgb(var(--on-primary))]' : 'text-[rgb(var(--primary-deep))]'}`}>↗</span>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-[rgb(var(--muted))]">{tool.blurb}</p>
-              <span className="mt-4 inline-block text-xs font-semibold text-[rgb(var(--accent-strong))]">Open tool <span className="font-normal">· new tab</span></span>
+              <p className={`mt-2 text-sm leading-relaxed ${recommended ? 'text-[rgb(var(--on-primary))]' : 'text-[rgb(var(--muted))]'}`}>{tool.blurb}</p>
+              <span className={`mt-4 inline-block text-xs font-semibold ${recommended ? 'text-[rgb(var(--on-primary))]' : 'text-[rgb(var(--accent-strong))]'}`}>Open tool <span className="font-normal">· new tab</span></span>
             </Link>
           )
         })}
