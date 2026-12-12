@@ -120,12 +120,16 @@ test('pickRandomFlavor skips experimental flavors when non-experimental options 
 })
 
 
-test('beginner default prefers image_filter_v1 over pinned and favorited alternatives', () => {
-  const imageFilter = { id: 9000, slug: 'image_filter_v1', description: null, direction: 'image-first' }
-  assert.equal(pickDefaultFlavor([...SAMPLE_FLAVORS, imageFilter], { favoriteIds: new Set([1517]) }), imageFilter)
+test('beginner default prefers the 3-step gen-z-dark-roast caption pipeline over image_filter_v1', () => {
+  const imageFilter = { id: 159, slug: 'image_filter_v1', description: 'emotional score 0 to 1', direction: 'image-first' }
+  const genZRoast = { id: 88, slug: 'gen-z-dark-roast', description: 'Classic 3-step pipeline', direction: 'image-first' }
+  assert.equal(
+    pickDefaultFlavor([...SAMPLE_FLAVORS, imageFilter, genZRoast], { favoriteIds: new Set([1517]) }),
+    genZRoast
+  )
 })
 
-test('beginner default falls back safely when image_filter_v1 is unavailable', () => {
+test('beginner default falls back safely when preferred 3-step caption flavors are unavailable', () => {
   assert.equal(pickDefaultFlavor(SAMPLE_FLAVORS), pickReliableFlavor(SAMPLE_FLAVORS))
   assert.equal(pickDefaultFlavor([]), null)
 })

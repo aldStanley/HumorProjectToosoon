@@ -147,4 +147,4 @@ The homepage starts with a simplified shortcut hub that separates making a joke 
 
 Back buttons retain the flavor search and purpose filter. Changing the flavor returns to the purpose-organized browser. Campus Context also has a shortcut from the home screen because it does not need a flavor. Matrix, Chiltrix, and other additional flavor utilities remain in **More flavor tools** on the final step. Global destinations are in the collapsed **Other tools** menu below the setup flow.
 
-Image-First Build & Run (Batch Runner / Flavor Maker) now starts with an image selection step. Choose one image or a batch, then continue to models, prompts, and run controls. Change images returns to the picker without clearing the pipeline configuration. Text-First tools are unchanged.
+Image-First Build & Run (Batch Runner / Flavor Maker) now starts with an image selection step. Select anywhere from one to all images in a set freely, then continue to models, prompts, and run controls. Change images returns to the picker without clearing the pipeline configuration. Text-First tools are unchanged.

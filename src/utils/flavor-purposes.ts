@@ -263,13 +263,27 @@ export function pickReliableFlavor<T extends FlavorLike>(
   return pool[(currentIdx + 1) % pool.length]
 }
 
-// The beginner shortcut starts with a predictable image-to-text flavor.
+// Classic 3-step image -> humor angle -> caption pipelines (used by the beginner shortcut).
+export const DEFAULT_CAPTION_FLAVOR_SLUGS: readonly string[] = [
+  'gen-z-dark-roast',
+  'flavor-simple-match',
+  'shakespeare-roasts',
+  'sports-commentator',
+  'therapist-reads-you',
+  'nature-documentary',
+]
+
+// The beginner shortcut starts with a predictable 3-step image-to-caption flavor
+// (recognize image -> find humor angle -> generate captions).
 export function pickDefaultFlavor<T extends FlavorLike>(
   flavors: readonly T[],
   options: { favoriteIds?: ReadonlySet<number> } = {}
 ): T | null {
-  return flavors.find((flavor) => flavor.slug === 'image_filter_v1')
-    ?? pickReliableFlavor(flavors, options)
+  for (const slug of DEFAULT_CAPTION_FLAVOR_SLUGS) {
+    const match = flavors.find((flavor) => flavor.slug === slug)
+    if (match) return match
+  }
+  return pickReliableFlavor(flavors, options)
 }
 
 export function pickRandomFlavor<T extends FlavorLike>(

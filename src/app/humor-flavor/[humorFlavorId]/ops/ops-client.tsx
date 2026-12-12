@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } f
 import { useRouter } from 'next/navigation'
 
 import { JsonTree } from '@/components/json-tree'
-import OpsImageSetup, { type ImageRunMode } from '@/components/ops-image-setup'
+import OpsImageSetup from '@/components/ops-image-setup'
 
 // The typed-operations surface reuses the Chiltrix run action. Its resolver now
 // treats an explicitly-passed named variable (e.g. ${emotionalTone}) as an
@@ -3438,10 +3438,24 @@ const titleFromStep = (s: OpsStep): string => {
   return persona ? persona[1].trim() : `Step ${s.orderBy}`
 }
 
+const firstLine = (text: string, maxLen = 140): string =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean)
+    ?.slice(0, maxLen) ?? ''
+
 const buildFlavorOpSpecs = (steps: OpsStep[]): OpSpec[] => {
   const sorted = [...steps].sort((a, b) => a.orderBy - b.orderBy)
+  const rawDescriptions = sorted.map(
+    (s) => s.description.trim() || firstLine(s.systemPrompt)
+  )
+  const descCounts = new Map<string, number>()
+  for (const d of rawDescriptions) {
+    if (d) descCounts.set(d, (descCounts.get(d) ?? 0) + 1)
+  }
   const titles = new Map(sorted.map((s) => [s.orderBy, titleFromStep(s)]))
-  return sorted.map((s) => {
+  return sorted.map((s, idx) => {
     const placeholders = new Set<string>()
     for (const m of (s.systemPrompt + '\n' + s.userPrompt).matchAll(PLACEHOLDER_PATTERN)) {
       placeholders.add(m[1].trim())
@@ -3471,12 +3485,17 @@ const buildFlavorOpSpecs = (steps: OpsStep[]): OpSpec[] => {
       // Unknown placeholders stay in the prompt untouched — the server
       // resolver's built-ins (or nothing) handle them, same as the app.
     }
+    const baseDescription = rawDescriptions[idx]
+    const description =
+      !s.description.trim() && (descCounts.get(baseDescription) ?? 0) > 1
+        ? firstLine(s.userPrompt) || baseDescription
+        : baseDescription
     return {
       key: `step${s.orderBy}`,
       kind: 'llm' as const,
       fromOrderBy: s.orderBy,
       title: `S${s.orderBy} · ${titles.get(s.orderBy)}`,
-      description: s.description.trim() || s.systemPrompt.trim().split('\n')[0].slice(0, 140),
+      description,
       output: {
         name: `step${s.orderBy}Output`,
         description: `output of step ${s.orderBy} (${titles.get(s.orderBy)})`,
@@ -3593,7 +3612,6 @@ export default function OpsClient({
 }) {
   const router = useRouter()
   const [setupStep, setSetupStep] = useState<1 | 2>(1)
-  const [imageRunMode, setImageRunMode] = useState<ImageRunMode>('single')
   const setupHeading = useRef<HTMLHeadingElement>(null)
   const setupNavigated = useRef(false)
   useEffect(() => {
@@ -3671,8 +3689,10 @@ export default function OpsClient({
   const [runState, setRunState] = useState<Record<string, RunState>>({})
   // True while "Run all" is walking the pipeline top-to-bottom.
   const [runningAll, setRunningAll] = useState(false)
-  // Batch run: which images are ticked, and the state of the run over them.
-  const [batchIds, setBatchIds] = useState<string[]>([])
+  // Selected images to run over (defaults to the active image so 1-to-all selection works immediately).
+  const [batchIds, setBatchIds] = useState<string[]>(() =>
+    activeSet?.images[0]?.id ? [activeSet.images[0].id] : []
+  )
   const [batchRunning, setBatchRunning] = useState(false)
   const [batchDone, setBatchDone] = useState(0)
   const [batchRunId, setBatchRunId] = useState<string | null>(null)
@@ -3785,6 +3805,7 @@ export default function OpsClient({
   )
 
   useEffect(() => {
+    let resolvedImageId: string | null = null
     try {
       const raw = localStorage.getItem(storageKey)
       if (raw) {
@@ -3793,7 +3814,10 @@ export default function OpsClient({
         if (saved.outputTimes) setOutputTimes(saved.outputTimes)
         if (saved.bindings) setBindings(saved.bindings)
         if (typeof saved.setId === 'number') setSetId(saved.setId)
-        if (typeof saved.imageId === 'string') setImageId(saved.imageId)
+        if (typeof saved.imageId === 'string') {
+          setImageId(saved.imageId)
+          resolvedImageId = saved.imageId
+        }
         if (Array.isArray(saved.hidden)) {
           // Step-backed keys ("step6") now come from the DB — only restore
           // saved keys for ops without a backing step (hand-built pipelines).
@@ -3820,10 +3844,14 @@ export default function OpsClient({
         if (owner) {
           setSetId(owner.id)
           setImageId(urlImage)
+          resolvedImageId = urlImage
         }
       }
     } catch {
       // ignore malformed URLs
+    }
+    if (resolvedImageId) {
+      setBatchIds([resolvedImageId])
     }
     setLoaded(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -5029,7 +5057,7 @@ export default function OpsClient({
 
   const setupBusy = runningAll || batchRunning || Object.values(runState).some((state) => state.status === 'loading')
   const validBatchIds = batchIds.filter((id) => activeSet?.images.some((entry) => entry.id === id))
-  const selectionReady = loaded && Boolean(image) && (imageRunMode === 'single' || validBatchIds.length > 0)
+  const selectionReady = loaded && validBatchIds.length > 0
 
   return (
     <div className="space-y-6">
@@ -5043,29 +5071,29 @@ export default function OpsClient({
         </nav>
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[rgb(var(--accent-strong))]">Step {setupStep} of 2</p>
         <h2 ref={setupHeading} tabIndex={-1} className="scroll-mt-6 text-3xl font-bold tracking-tight outline-none">{setupStep === 1 ? 'Pick your images' : 'Build and run your pipeline'}</h2>
-        <p className="mb-6 mt-3 text-base text-[rgb(var(--muted))]">{setupStep === 1 ? 'Choose one image to experiment with, or select a batch. Then move on to the pipeline.' : 'Your images are ready. Configure models and prompts, then start a run when you are ready.'}</p>
+        <p className="mb-6 mt-3 text-base text-[rgb(var(--muted))]">{setupStep === 1 ? 'Select one image or as many as you want from the set, then move on to the pipeline.' : 'Your images are ready. Configure models and prompts, then start a run when you are ready.'}</p>
         {setupStep === 1 ? <OpsImageSetup
           imageSets={imageSets} activeSet={activeSet} imageId={imageId} batchIds={batchIds}
-          mode={imageRunMode} ready={loaded} pinnedImageIds={Object.keys(pinned.recognize ?? {})}
-          onModeChange={(mode) => { setImageRunMode(mode); if (mode === 'single') setBatchIds([]) }}
+          ready={loaded} pinnedImageIds={Object.keys(pinned.recognize ?? {})}
           onSetChange={(id) => {
             setSetId(id)
-            setImageId(imageSets.find((set) => set.id === id)?.images[0]?.id ?? '')
-            setBatchIds([])
+            const firstId = imageSets.find((set) => set.id === id)?.images[0]?.id ?? ''
+            setImageId(firstId)
+            setBatchIds(firstId ? [firstId] : [])
           }}
           onImageChange={setImageId} onBatchChange={setBatchIds}
           onContinue={() => {
             if (!selectionReady) return
-            if (imageRunMode === 'batch' && !validBatchIds.includes(imageId)) setImageId(validBatchIds[0])
+            if (!validBatchIds.includes(imageId)) setImageId(validBatchIds[0])
             goToSetupStep(2)
           }} /> : (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[rgb(var(--primary)/0.08)] p-4">
               <div className="flex min-w-0 items-center gap-4">
                 {image ? <img src={image.url} alt="Chosen run image" className="h-16 w-16 rounded-lg object-cover" /> : null}
                 <div className="min-w-0"><p className="break-words font-semibold">{activeSet?.slug ?? 'No image set'}</p>
-                  <p className="mt-1 text-sm text-[rgb(var(--muted))]">{imageRunMode === 'batch' ? `${validBatchIds.length} images in your batch` : 'One image selected'}</p>
-                  {imageRunMode === 'batch' ? <label className="mt-2 block text-sm">
-                    <span className="mr-2">Preview batch image</span>
+                  <p className="mt-1 text-sm text-[rgb(var(--muted))]">{validBatchIds.length === 1 ? '1 image selected' : `${validBatchIds.length} images selected`}</p>
+                  {validBatchIds.length > 1 ? <label className="mt-2 block text-sm">
+                    <span className="mr-2">Preview image</span>
                     <select value={imageId} disabled={setupBusy} onChange={(event) => setImageId(event.target.value)} className="rounded border border-[rgb(var(--primary)/0.3)] bg-[rgb(var(--panel))] px-2 py-1">
                       {activeSet?.images.map((entry, index) => validBatchIds.includes(entry.id) ? <option key={entry.id} value={entry.id}>Image {index + 1}</option> : null)}
                     </select>
@@ -5135,11 +5163,17 @@ export default function OpsClient({
       {/* Main column: image picker + the operations */}
       <div className="min-w-0 flex-1 space-y-3">
       <BulkModelSelect models={models}
-        actions={<button type="button" onClick={runAll} disabled={!image || setupBusy}
-          aria-busy={runningAll}
-          title="Run every non-hidden step in order for the selected image"
+        actions={<button type="button" onClick={validBatchIds.length > 1 ? runBatch : runAll} disabled={!validBatchIds.length || !image || setupBusy}
+          aria-busy={runningAll || batchRunning}
+          title={validBatchIds.length > 1 ? `Run every non-hidden step across all ${validBatchIds.length} selected images` : 'Run every non-hidden step in order for the selected image'}
           className="inline-flex min-h-12 min-w-44 items-center justify-center gap-2 rounded-xl bg-[rgb(var(--primary))] px-6 py-3 text-lg font-bold text-[rgb(var(--on-primary))] shadow-md ring-2 ring-[rgb(var(--primary)/0.25)] ring-offset-2 ring-offset-[rgb(var(--panel))] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[rgb(var(--accent-strong))] disabled:cursor-not-allowed disabled:opacity-50">
-          {runningAll ? '⏳ Running all…' : '▶ Run all'}
+          {batchRunning
+            ? `⏳ Running ${batchDone}/${validBatchIds.length}…`
+            : runningAll
+              ? '⏳ Running all…'
+              : validBatchIds.length > 1
+                ? `▶ Run all (${validBatchIds.length} images)`
+                : '▶ Run all'}
         </button>} disabled={runningAll || batchRunning || Object.values(runState).some((state) => state.status === 'loading')}
         canUndo={modelHistory !== null} onUndo={() => {
           if (!modelHistory) return

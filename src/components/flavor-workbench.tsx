@@ -148,6 +148,10 @@ export default function FlavorWorkbench({
     () => getReliableFlavorPool(flavors, favoriteIds),
     [flavors, favoriteIds]
   )
+  const defaultFlavor = useMemo(
+    () => pickDefaultFlavor(flavors, { favoriteIds }),
+    [flavors, favoriteIds]
+  )
 
   const selectedPurpose = selected ? getFlavorPurpose(selected) : null
   const selectedPurposeMeta = selectedPurpose
@@ -278,7 +282,9 @@ export default function FlavorWorkbench({
                 </h2>
               </div>
               <p className="mt-1.5 text-sm text-[rgb(var(--ink)/0.82)] lg:text-base">
-                Start with an image and turn it into text with image_filter_v1.
+                {defaultFlavor
+                  ? `Start with an image, find the funny angle, and generate captions with ${defaultFlavor.slug}.`
+                  : 'Let the system choose a reliable humor flavor for you.'}
               </p>
               <button
                 type="button"
